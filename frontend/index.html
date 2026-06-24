@@ -1,450 +1,292 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Агент по промптам</title>
+<title>PromptAgent — улучшай промпты с AI</title>
+<link rel="stylesheet" href="/static/style.css">
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: #0f0f13;
-    color: #e8e8f0;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
-  header {
-    padding: 16px 24px;
-    border-bottom: 1px solid #2a2a3a;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  header h1 { font-size: 18px; font-weight: 600; color: #c084fc; }
-  header span { font-size: 13px; color: #666; }
-  .chat-container {
-    flex: 1;
-    overflow-y: auto;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    max-width: 860px;
-    width: 100%;
-    margin: 0 auto;
-  }
-  .message {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-width: 85%;
-  }
-  .message.user { align-self: flex-end; align-items: flex-end; }
-  .message.assistant { align-self: flex-start; }
-  .bubble {
-    padding: 12px 16px;
-    border-radius: 16px;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-  .user .bubble {
-    background: #7c3aed;
-    color: #fff;
-    border-bottom-right-radius: 4px;
-  }
-  .assistant .bubble {
-    background: #1e1e2e;
-    border: 1px solid #2a2a3a;
-    border-bottom-left-radius: 4px;
-  }
-  .label { font-size: 11px; color: #555; padding: 0 4px; }
+.hero {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 100px 24px 80px;
+  text-align: center;
+}
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  padding: 4px 12px;
+  margin-bottom: 28px;
+}
+.hero-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--purple); }
+.hero h1 {
+  font-size: clamp(32px, 6vw, 52px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+.hero h1 span { color: var(--text-muted); }
+.hero p {
+  font-size: 16px;
+  color: var(--text-muted);
+  line-height: 1.7;
+  margin-bottom: 36px;
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-hero {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-weight: 500;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-hero-primary {
+  background: var(--text);
+  color: var(--bg);
+}
+.btn-hero-primary:hover { background: #d4d4d4; }
+.btn-hero-secondary {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--border2);
+}
+.btn-hero-secondary:hover { color: var(--text); border-color: #444; }
 
-  /* Variants display */
-  .variants-container {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-  }
-  .variant-card {
-    background: #1a1a2e;
-    border: 1px solid #3b3b5c;
-    border-radius: 12px;
-    padding: 14px 16px;
-    position: relative;
-    transition: border-color 0.2s;
-  }
-  .variant-card:hover { border-color: #7c3aed; }
-  .variant-label {
-    font-size: 11px;
-    color: #7c3aed;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 8px;
-  }
-  .variant-text { font-size: 14px; line-height: 1.6; color: #d0d0e8; }
-  .copy-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: #2a2a3a;
-    border: none;
-    color: #888;
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .copy-btn:hover { background: #3a3a5a; color: #fff; }
-  .copy-btn.copied { background: #16a34a; color: #fff; }
+/* Demo box */
+.demo {
+  max-width: 680px;
+  margin: 0 auto 80px;
+  padding: 0 24px;
+}
+.demo-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.demo-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo-dot { width: 10px; height: 10px; border-radius: 50%; }
+.demo-body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.demo-msg {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.demo-msg-user {
+  align-self: flex-end;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text-muted);
+}
+.demo-variants { display: flex; flex-direction: column; gap: 8px; }
+.demo-variant {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.demo-variant-label { font-size: 10px; color: var(--purple); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
 
-  /* Questions display */
-  .questions-container {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .question-item {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-  }
-  .question-num {
-    min-width: 22px;
-    height: 22px;
-    background: #7c3aed;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 700;
-    margin-top: 1px;
-  }
-
-  /* Input area */
-  .input-area {
-    border-top: 1px solid #2a2a3a;
-    padding: 16px 24px;
-    max-width: 860px;
-    width: 100%;
-    margin: 0 auto;
-  }
-  .input-wrapper {
-    display: flex;
-    gap: 10px;
-    align-items: flex-end;
-  }
-  textarea {
-    flex: 1;
-    background: #1e1e2e;
-    border: 1px solid #2a2a3a;
-    border-radius: 12px;
-    color: #e8e8f0;
-    font-size: 14px;
-    font-family: inherit;
-    line-height: 1.5;
-    padding: 12px 16px;
-    resize: none;
-    min-height: 48px;
-    max-height: 180px;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  textarea:focus { border-color: #7c3aed; }
-  textarea::placeholder { color: #444; }
-  .send-btn {
-    background: #7c3aed;
-    border: none;
-    border-radius: 12px;
-    color: #fff;
-    width: 48px;
-    height: 48px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.2s;
-    flex-shrink: 0;
-  }
-  .send-btn:hover { background: #6d28d9; }
-  .send-btn:disabled { background: #2a2a3a; cursor: not-allowed; }
-  .send-btn svg { width: 20px; height: 20px; }
-
-  .new-session-btn {
-    font-size: 12px;
-    color: #555;
-    background: none;
-    border: 1px solid #2a2a3a;
-    border-radius: 8px;
-    padding: 6px 12px;
-    cursor: pointer;
-    margin-bottom: 10px;
-    transition: all 0.2s;
-  }
-  .new-session-btn:hover { color: #aaa; border-color: #444; }
-
-  .thinking-indicator {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    padding: 12px 16px;
-    background: #1e1e2e;
-    border: 1px solid #2a2a3a;
-    border-radius: 16px;
-    border-bottom-left-radius: 4px;
-    width: fit-content;
-  }
-  .dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: #7c3aed;
-    animation: bounce 1.2s infinite;
-  }
-  .dot:nth-child(2) { animation-delay: 0.2s; }
-  .dot:nth-child(3) { animation-delay: 0.4s; }
-  @keyframes bounce {
-    0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
-    30% { transform: translateY(-6px); opacity: 1; }
-  }
-
-  .hint {
-    font-size: 12px;
-    color: #444;
-    text-align: center;
-    padding: 8px;
-  }
-
-  /* API docs */
-  .api-info {
-    margin-top: 8px;
-    font-size: 12px;
-    color: #555;
-  }
-  code {
-    background: #2a2a3a;
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-family: monospace;
-    font-size: 12px;
-    color: #c084fc;
-  }
+/* Features */
+.features {
+  max-width: 960px;
+  margin: 0 auto 100px;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.feature {
+  padding: 28px;
+  background: var(--surface);
+}
+.feature-icon { font-size: 20px; margin-bottom: 12px; }
+.feature-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.feature-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
 </style>
 </head>
 <body>
 
-<header>
-  <div style="width:32px;height:32px;background:#7c3aed;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;">✦</div>
-  <h1>Агент по промптам</h1>
-  <span>На базе Claude Opus 4.8</span>
-</header>
+<script>
+  // Конфиг прокинется через мета-теги (или можно хардкодить для статики)
+  window.__ENV__ = {
+    SUPABASE_URL: '',
+    SUPABASE_ANON_KEY: ''
+  };
+</script>
 
-<div class="chat-container" id="chat">
-  <div class="message assistant">
-    <div class="label">Агент</div>
-    <div class="bubble">
-      <div>Привет! Напиши мне любую черновую идею промпта, и я либо сразу предложу <strong>3 улучшенных варианта</strong>, либо задам уточняющие вопросы, чтобы лучше понять задачу.</div>
-      <div class="api-info">
-        REST API: <code>POST /refine</code> — одиночный запрос, <code>POST /chat</code> — многоходовая сессия.
+<nav class="nav">
+  <a href="/" class="nav-logo">
+    <div class="nav-logo-icon">✦</div>
+    PromptAgent
+  </a>
+  <div class="nav-links">
+    <a href="/" class="nav-link active"><span class="nav-link-label">Главная</span></a>
+    <a href="/library" class="nav-link"><span class="nav-link-label">Библиотека</span></a>
+    <a href="/app" class="nav-link"><span class="nav-link-label">Агент</span></a>
+  </div>
+  <div class="nav-right">
+    <span id="nav-user-email" class="text-muted text-sm hidden"></span>
+    <button class="btn btn-ghost" id="nav-login" onclick="showAuthModal()">Войти</button>
+    <button class="btn btn-primary hidden" id="nav-logout" onclick="signOut()">Выйти</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-tag">Powered by Claude Opus 4.8</div>
+  <h1>Превращай <span>черновые идеи</span><br>в идеальные промпты</h1>
+  <p>Напиши идею — агент задаст уточняющие вопросы или сразу предложит 3 улучшенных варианта промпта.</p>
+  <div class="hero-actions">
+    <a href="/app" class="btn-hero btn-hero-primary">Попробовать бесплатно →</a>
+    <a href="/library" class="btn-hero btn-hero-secondary">Библиотека промптов</a>
+  </div>
+</section>
+
+<!-- Demo -->
+<div class="demo">
+  <div class="demo-box">
+    <div class="demo-header">
+      <div class="demo-dot" style="background:#f87171"></div>
+      <div class="demo-dot" style="background:#fbbf24"></div>
+      <div class="demo-dot" style="background:#4ade80"></div>
+      <span style="margin-left:8px;font-size:12px;color:var(--text-muted)">PromptAgent</span>
+    </div>
+    <div class="demo-body">
+      <div class="demo-msg demo-msg-user">напиши пост про наш продукт</div>
+      <div class="demo-variants">
+        <div class="demo-variant">
+          <div class="demo-variant-label">Вариант 1</div>
+          Ты — опытный копирайтер. Напиши вовлекающий пост для LinkedIn о [продукте], подчеркнув главную проблему, которую он решает. Тон: профессиональный, но живой. Длина: 150–200 слов. Добавь призыв к действию в конце.
+        </div>
+        <div class="demo-variant">
+          <div class="demo-variant-label">Вариант 2</div>
+          Создай продающий пост для Instagram о [продукте]. Начни с цепляющего вопроса, расскажи историю клиента до/после, заверши эмодзи и хэштегами. До 100 слов.
+        </div>
+        <div class="demo-variant">
+          <div class="demo-variant-label">Вариант 3</div>
+          Напиши анонс [продукта] для Telegram-канала. Структура: 1) боль аудитории, 2) наше решение, 3) ключевые преимущества (3 буллита), 4) ссылка. Стиль — прямой и без воды.
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<div style="max-width:860px;width:100%;margin:0 auto;padding:0 24px;">
-  <button class="new-session-btn" onclick="newSession()">+ Новая сессия</button>
-</div>
-
-<div class="input-area">
-  <div class="input-wrapper">
-    <textarea
-      id="input"
-      placeholder="Напиши идею промпта... (Shift+Enter для новой строки)"
-      rows="1"
-      oninput="autoResize(this)"
-      onkeydown="handleKey(event)"
-    ></textarea>
-    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <line x1="22" y1="2" x2="11" y2="13"></line>
-        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-      </svg>
-    </button>
+<!-- Features -->
+<div class="features">
+  <div class="feature">
+    <div class="feature-icon">⚡</div>
+    <div class="feature-title">Адаптивный анализ</div>
+    <div class="feature-desc">Агент сам решает — задать уточняющие вопросы или сразу дать варианты.</div>
   </div>
-  <div class="hint">Enter — отправить</div>
+  <div class="feature">
+    <div class="feature-icon">✦</div>
+    <div class="feature-title">3 варианта всегда</div>
+    <div class="feature-desc">Разные стили и углы подхода — выбери подходящий или возьми лучшее из каждого.</div>
+  </div>
+  <div class="feature">
+    <div class="feature-icon">📚</div>
+    <div class="feature-title">Библиотека промптов</div>
+    <div class="feature-desc">Сохраняй лучшие промпты, делись публично, находи вдохновение в чужих.</div>
+  </div>
+  <div class="feature">
+    <div class="feature-icon">🔌</div>
+    <div class="feature-title">REST API</div>
+    <div class="feature-desc">POST /api/refine — подключай к своим AI-проектам одной строкой.</div>
+  </div>
 </div>
 
+<!-- Auth Modal -->
+<div class="modal-overlay hidden" id="auth-modal">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="hideAuthModal()">✕</button>
+    <div id="auth-tabs" style="display:flex;gap:0;border-bottom:1px solid var(--border);margin:-28px -28px 24px">
+      <button class="btn-tab active" id="tab-login" onclick="switchTab('login')" style="flex:1;height:44px;background:none;border:none;color:var(--text);font-size:13px;border-bottom:1.5px solid var(--text);cursor:pointer">Войти</button>
+      <button class="btn-tab" id="tab-signup" onclick="switchTab('signup')" style="flex:1;height:44px;background:none;border:none;color:var(--text-muted);font-size:13px;border-bottom:1.5px solid transparent;cursor:pointer">Регистрация</button>
+    </div>
+    <div class="modal-title" id="auth-title">Войти в аккаунт</div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="input" type="email" id="auth-email" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Пароль</label>
+      <input class="input" type="password" id="auth-password" placeholder="••••••••">
+    </div>
+    <div class="form-error hidden" id="auth-error"></div>
+    <button class="btn btn-primary" style="width:100%;height:38px;margin-top:8px;font-size:13px" id="auth-submit" onclick="submitAuth()">Войти</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/static/auth.js"></script>
 <script>
-let sessionId = null;
-let isLoading = false;
+let authMode = 'login';
 
-function autoResize(el) {
-  el.style.height = 'auto';
-  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+function showAuthModal() {
+  document.getElementById('auth-modal').classList.remove('hidden');
 }
-
-function handleKey(e) {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendMessage();
-  }
+function hideAuthModal() {
+  document.getElementById('auth-modal').classList.add('hidden');
+  document.getElementById('auth-error').classList.add('hidden');
 }
-
-function newSession() {
-  sessionId = null;
-  document.getElementById('chat').innerHTML = `
-    <div class="message assistant">
-      <div class="label">Агент</div>
-      <div class="bubble">Новая сессия начата. Напишите идею промпта!</div>
-    </div>`;
+function switchTab(mode) {
+  authMode = mode;
+  document.getElementById('auth-title').textContent = mode === 'login' ? 'Войти в аккаунт' : 'Создать аккаунт';
+  document.getElementById('auth-submit').textContent = mode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  document.getElementById('tab-login').style.cssText += mode === 'login' ? ';color:var(--text);border-bottom-color:var(--text)' : ';color:var(--text-muted);border-bottom-color:transparent';
+  document.getElementById('tab-signup').style.cssText += mode === 'signup' ? ';color:var(--text);border-bottom-color:var(--text)' : ';color:var(--text-muted);border-bottom-color:transparent';
 }
-
-function addMessage(role, content) {
-  const chat = document.getElementById('chat');
-  const el = document.createElement('div');
-  el.className = `message ${role}`;
-
-  if (typeof content === 'string') {
-    el.innerHTML = `
-      <div class="label">${role === 'user' ? 'Вы' : 'Агент'}</div>
-      <div class="bubble">${content}</div>`;
-  } else {
-    el.appendChild(content);
-  }
-
-  chat.appendChild(el);
-  chat.scrollTop = chat.scrollHeight;
-  return el;
-}
-
-function addThinking() {
-  const chat = document.getElementById('chat');
-  const el = document.createElement('div');
-  el.className = 'message assistant';
-  el.id = 'thinking';
-  el.innerHTML = `
-    <div class="label">Агент</div>
-    <div class="thinking-indicator">
-      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-    </div>`;
-  chat.appendChild(el);
-  chat.scrollTop = chat.scrollHeight;
-}
-
-function removeThinking() {
-  const el = document.getElementById('thinking');
-  if (el) el.remove();
-}
-
-function renderVariants(variants) {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'message assistant';
-  wrapper.innerHTML = '<div class="label">Агент — 3 варианта промпта</div>';
-
-  const container = document.createElement('div');
-  container.className = 'variants-container';
-
-  variants.forEach((v, i) => {
-    const card = document.createElement('div');
-    card.className = 'variant-card';
-    card.innerHTML = `
-      <div class="variant-label">Вариант ${i + 1}</div>
-      <div class="variant-text">${escapeHtml(v)}</div>
-      <button class="copy-btn" onclick="copyVariant(this, ${i})">Копировать</button>`;
-    container.appendChild(card);
-  });
-
-  wrapper.appendChild(container);
-  return wrapper;
-}
-
-function renderQuestions(questions) {
-  const container = document.createElement('div');
-  container.className = 'questions-container';
-
-  questions.forEach((q, i) => {
-    const item = document.createElement('div');
-    item.className = 'question-item';
-    item.innerHTML = `
-      <div class="question-num">${i + 1}</div>
-      <div style="font-size:14px;line-height:1.6">${escapeHtml(q)}</div>`;
-    container.appendChild(item);
-  });
-
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  bubble.innerHTML = '<div style="margin-bottom:10px;font-size:14px;">Мне нужно уточнить несколько деталей для лучшего результата:</div>';
-  bubble.appendChild(container);
-
-  const wrapper = document.createElement('div');
-  wrapper.className = 'message assistant';
-  wrapper.innerHTML = '<div class="label">Агент</div>';
-  wrapper.appendChild(bubble);
-  return wrapper;
-}
-
-window._variants = [];
-function copyVariant(btn, idx) {
-  navigator.clipboard.writeText(window._variants[idx]).then(() => {
-    btn.textContent = 'Скопировано!';
-    btn.classList.add('copied');
-    setTimeout(() => { btn.textContent = 'Копировать'; btn.classList.remove('copied'); }, 2000);
-  });
-}
-
-function escapeHtml(text) {
-  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-}
-
-async function sendMessage() {
-  if (isLoading) return;
-  const input = document.getElementById('input');
-  const message = input.value.trim();
-  if (!message) return;
-
-  input.value = '';
-  input.style.height = 'auto';
-  isLoading = true;
-  document.getElementById('sendBtn').disabled = true;
-
-  addMessage('user', escapeHtml(message));
-  addThinking();
-
+async function submitAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.classList.add('hidden');
   try {
-    const res = await fetch('/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: sessionId, message })
-    });
-
-    if (!res.ok) throw new Error(await res.text());
-    const data = await res.json();
-    sessionId = data.session_id;
-
-    removeThinking();
-
-    if (data.action === 'variants') {
-      window._variants = data.variants;
-      const el = renderVariants(data.variants);
-      document.getElementById('chat').appendChild(el);
-      document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
-    } else if (data.action === 'clarify') {
-      const el = renderQuestions(data.questions);
-      document.getElementById('chat').appendChild(el);
-      document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
-    }
-  } catch (err) {
-    removeThinking();
-    addMessage('assistant', `Ошибка: ${err.message}`);
+    if (authMode === 'login') await signIn(email, password);
+    else await signUp(email, password);
+    hideAuthModal();
+    toast('Успешно вошли в аккаунт');
+    await updateNavAuth();
+  } catch(e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
   }
-
-  isLoading = false;
-  document.getElementById('sendBtn').disabled = false;
-  input.focus();
 }
+document.getElementById('auth-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) hideAuthModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideAuthModal(); });
+updateNavAuth();
 </script>
 </body>
 </html>

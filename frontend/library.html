@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Библиотека — PromptAgent</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+.page { max-width: 1080px; margin: 0 auto; padding: 40px 24px; }
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 32px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.page-title { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+.page-desc { font-size: 13px; color: var(--text-muted); }
+.page-actions { display: flex; gap: 8px; align-items: center; }
+
+/* Tabs */
+.lib-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.lib-tab {
+  padding: 0 16px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  border-bottom: 1.5px solid transparent;
+  cursor: pointer;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  transition: all 0.15s;
+}
+.lib-tab:hover { color: var(--text); }
+.lib-tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+/* Filters */
+.filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.filter-search {
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+  position: relative;
+}
+.filter-search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+}
+.filter-search input {
+  width: 100%;
+  padding-left: 32px;
+}
+.cat-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.cat-btn {
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.cat-btn:hover { color: var(--text); border-color: #3a3a3a; }
+.cat-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* Grid */
+.prompts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.prompt-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.15s;
+  position: relative;
+}
+.prompt-card:hover { border-color: var(--border2); }
+.prompt-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.prompt-card-title { font-size: 14px; font-weight: 600; line-height: 1.4; flex: 1; }
+.prompt-card-menu { position: relative; }
+.prompt-card-menu-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 16px;
+  transition: color 0.15s;
+  line-height: 1;
+}
+.prompt-card-menu-btn:hover { color: var(--text-muted); }
+.dropdown {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 4px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 4px;
+  min-width: 140px;
+  z-index: 10;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+.dropdown.hidden { display: none; }
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  transition: all 0.1s;
+}
+.dropdown-item:hover { background: var(--surface); color: var(--text); }
+.dropdown-item.danger:hover { color: var(--red); }
+
+.prompt-card-content {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.prompt-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.prompt-card-cat {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  padding: 2px 8px;
+}
+.like-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: all 0.15s;
+  margin-left: auto;
+}
+.like-btn:hover { color: var(--text-muted); }
+.like-btn.liked { color: var(--red); }
+.like-btn svg { width: 13px; height: 13px; }
+.copy-card-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+.copy-card-btn:hover { color: var(--text-muted); }
+.copy-card-btn svg { width: 12px; height: 12px; }
+
+/* Empty state */
+.empty {
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 60px 24px;
+  color: var(--text-dim);
+}
+.empty-icon { font-size: 32px; margin-bottom: 12px; }
+.empty-title { font-size: 15px; color: var(--text-muted); margin-bottom: 6px; }
+.empty-desc { font-size: 13px; }
+
+/* Add prompt modal */
+.form-row { display: flex; gap: 10px; }
+.form-row .form-group { flex: 1; }
+select.input {
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+}
+textarea.input { resize: vertical; min-height: 100px; padding: 10px 12px; }
+
+@media (max-width: 640px) {
+  .prompts-grid { grid-template-columns: 1fr; }
+  .filter-search { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<script>window.__ENV__ = { SUPABASE_URL: '', SUPABASE_ANON_KEY: '' };</script>
+
+<nav class="nav">
+  <a href="/" class="nav-logo">
+    <div class="nav-logo-icon">✦</div>
+    PromptAgent
+  </a>
+  <div class="nav-links">
+    <a href="/" class="nav-link"><span class="nav-link-label">Главная</span></a>
+    <a href="/library" class="nav-link active"><span class="nav-link-label">Библиотека</span></a>
+    <a href="/app" class="nav-link"><span class="nav-link-label">Агент</span></a>
+  </div>
+  <div class="nav-right">
+    <span id="nav-user-email" class="text-muted text-sm"></span>
+    <button class="btn btn-ghost" id="nav-login" onclick="showAuthModal()">Войти</button>
+    <button class="btn btn-ghost btn-sm hidden" id="nav-logout" onclick="signOut()">Выйти</button>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Библиотека промптов</div>
+      <div class="page-desc">Публичные промпты сообщества и ваши личные сохранения</div>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-ghost" onclick="openAddModal()">+ Добавить промпт</button>
+      <a href="/app" class="btn btn-primary">Создать с агентом →</a>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="lib-tabs">
+    <button class="lib-tab active" id="tab-public" onclick="switchView('public')">Публичные</button>
+    <button class="lib-tab" id="tab-my" onclick="switchView('my')">Мои промпты</button>
+  </div>
+
+  <!-- Filters (только для публичных) -->
+  <div class="filters" id="public-filters">
+    <div class="filter-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input class="input" id="search-input" placeholder="Поиск промптов..." oninput="debouncedSearch()">
+    </div>
+    <div class="cat-filters" id="cat-filters">
+      <button class="cat-btn active" onclick="filterCat(null, this)">Все</button>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="prompts-grid" id="prompts-grid">
+    <div class="empty"><div class="empty-icon">⟳</div><div class="empty-title">Загрузка...</div></div>
+  </div>
+</div>
+
+<!-- Add/Edit Prompt Modal -->
+<div class="modal-overlay hidden" id="add-modal">
+  <div class="modal" style="position:relative;max-width:500px">
+    <button class="modal-close" onclick="closeAddModal()">✕</button>
+    <div class="modal-title" id="add-modal-title">Добавить промпт</div>
+    <input type="hidden" id="edit-prompt-id">
+    <div class="form-group">
+      <label class="form-label">Название *</label>
+      <input class="input" id="pm-title" placeholder="Краткое описание промпта">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Текст промпта *</label>
+      <textarea class="input" id="pm-content" placeholder="Введи текст промпта..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Категория</label>
+        <select class="input" id="pm-category">
+          <option>Общее</option><option>Код</option><option>Маркетинг</option>
+          <option>Контент</option><option>Аналитика</option><option>Изображения</option>
+          <option>Обучение</option><option>Бизнес</option>
+        </select>
+      </div>
+      <div class="form-group" style="justify-content:flex-end;flex-direction:row;align-items:flex-end;gap:8px;padding-bottom:2px">
+        <input type="checkbox" id="pm-public" style="accent-color:var(--purple)">
+        <label class="form-label" for="pm-public" style="margin:0;cursor:pointer">Публичный</label>
+      </div>
+    </div>
+    <div class="form-error hidden" id="pm-error"></div>
+    <button class="btn btn-primary" style="width:100%;height:38px;margin-top:4px" onclick="submitPrompt()">Сохранить</button>
+  </div>
+</div>
+
+<!-- Auth Modal -->
+<div class="modal-overlay hidden" id="auth-modal">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="hideAuthModal()">✕</button>
+    <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin:-28px -28px 24px">
+      <button onclick="switchTab('login')" id="tab-login" style="flex:1;height:44px;background:none;border:none;color:var(--text);font-size:13px;border-bottom:1.5px solid var(--text);cursor:pointer">Войти</button>
+      <button onclick="switchTab('signup')" id="tab-signup" style="flex:1;height:44px;background:none;border:none;color:var(--text-muted);font-size:13px;border-bottom:1.5px solid transparent;cursor:pointer">Регистрация</button>
+    </div>
+    <div class="modal-title" id="auth-title">Войти в аккаунт</div>
+    <div class="form-group"><label class="form-label">Email</label><input class="input" type="email" id="auth-email" placeholder="you@example.com"></div>
+    <div class="form-group"><label class="form-label">Пароль</label><input class="input" type="password" id="auth-password" placeholder="••••••••"></div>
+    <div class="form-error hidden" id="auth-error"></div>
+    <button class="btn btn-primary" style="width:100%;height:38px;margin-top:8px;font-size:13px" id="auth-submit" onclick="submitAuth()">Войти</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="/static/auth.js"></script>
+<script>
+let currentView = 'public';
+let currentCat = null;
+let searchTimer = null;
+let authMode = 'login';
+let likedIds = new Set();
+
+async function loadLibrary() {
+  const params = new URLSearchParams();
+  if (currentCat) params.set('category', currentCat);
+  const q = document.getElementById('search-input')?.value.trim();
+  if (q) params.set('search', q);
+  const res = await fetch(`/api/prompts/library?${params}`);
+  const data = await res.json();
+  renderGrid(data.prompts, false);
+  renderCats(data.categories);
+}
+
+async function loadMine() {
+  const session = await getSession();
+  if (!session) {
+    renderEmpty('Войдите, чтобы увидеть свои промпты', '');
+    return;
+  }
+  const headers = await apiHeaders();
+  const res = await fetch('/api/prompts/my', { headers });
+  const data = await res.json();
+  renderGrid(data.prompts, true);
+}
+
+function renderCats(cats) {
+  const el = document.getElementById('cat-filters');
+  el.innerHTML = `<button class="cat-btn ${!currentCat ? 'active' : ''}" onclick="filterCat(null, this)">Все</button>` +
+    cats.map(c => `<button class="cat-btn ${currentCat === c ? 'active' : ''}" onclick="filterCat('${c}', this)">${c}</button>`).join('');
+}
+
+function renderGrid(prompts, isMine) {
+  const grid = document.getElementById('prompts-grid');
+  if (!prompts.length) {
+    grid.innerHTML = `<div class="empty">
+      <div class="empty-icon">📭</div>
+      <div class="empty-title">${isMine ? 'У вас нет сохранённых промптов' : 'Промпты не найдены'}</div>
+      <div class="empty-desc">${isMine ? '<a href="/app" style="color:var(--purple)">Создайте первый с помощью агента</a>' : 'Попробуйте изменить фильтры'}</div>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = prompts.map(p => promptCard(p, isMine)).join('');
+}
+
+function promptCard(p, isMine) {
+  const liked = likedIds.has(p.id);
+  const menu = isMine ? `
+    <div class="prompt-card-menu">
+      <button class="prompt-card-menu-btn" onclick="toggleMenu('${p.id}')">···</button>
+      <div class="dropdown hidden" id="menu-${p.id}">
+        <button class="dropdown-item" onclick="openEditModal(${JSON.stringify(p).replace(/"/g,'&quot;')})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Редактировать
+        </button>
+        <button class="dropdown-item danger" onclick="deletePrompt('${p.id}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          Удалить
+        </button>
+      </div>
+    </div>` : '';
+
+  return `<div class="prompt-card" id="card-${p.id}">
+    <div class="prompt-card-header">
+      <div class="prompt-card-title">${esc(p.title)}</div>
+      ${menu}
+    </div>
+    <div class="prompt-card-content">${esc(p.content)}</div>
+    <div class="prompt-card-footer">
+      <span class="prompt-card-cat">${esc(p.category || 'Общее')}</span>
+      ${p.is_public ? '<span class="badge badge-purple">Публичный</span>' : ''}
+      <button class="copy-card-btn" onclick="copyPrompt(this, ${JSON.stringify(p.content).replace(/"/g,'&quot;')})">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Копировать
+      </button>
+      <button class="like-btn ${liked ? 'liked' : ''}" onclick="toggleLike('${p.id}', this)" id="like-${p.id}">
+        <svg viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>${p.likes || 0}</span>
+      </button>
+    </div>
+  </div>`;
+}
+
+function toggleMenu(id) {
+  document.querySelectorAll('.dropdown').forEach(d => {
+    if (d.id !== `menu-${id}`) d.classList.add('hidden');
+  });
+  document.getElementById(`menu-${id}`)?.classList.toggle('hidden');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.prompt-card-menu')) {
+    document.querySelectorAll('.dropdown').forEach(d => d.classList.add('hidden'));
+  }
+});
+
+async function toggleLike(id, btn) {
+  const session = await getSession();
+  if (!session) { showAuthModal(); return; }
+  const headers = await apiHeaders();
+  const res = await fetch(`/api/prompts/${id}/like`, { method: 'POST', headers });
+  const data = await res.json();
+  const svg = btn.querySelector('svg');
+  const span = btn.querySelector('span');
+  span.textContent = data.likes;
+  if (data.liked) { btn.classList.add('liked'); svg.setAttribute('fill', 'currentColor'); likedIds.add(id); }
+  else { btn.classList.remove('liked'); svg.setAttribute('fill', 'none'); likedIds.delete(id); }
+}
+
+function copyPrompt(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Скопировано';
+    setTimeout(() => btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Копировать`, 2000);
+  });
+}
+
+function switchView(view) {
+  currentView = view;
+  document.getElementById('tab-public').classList.toggle('active', view === 'public');
+  document.getElementById('tab-my').classList.toggle('active', view === 'my');
+  document.getElementById('public-filters').style.display = view === 'public' ? 'flex' : 'none';
+  view === 'public' ? loadLibrary() : loadMine();
+}
+
+function filterCat(cat, btn) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadLibrary();
+}
+
+function debouncedSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadLibrary, 300);
+}
+
+// Add/Edit modal
+function openAddModal() {
+  document.getElementById('add-modal-title').textContent = 'Добавить промпт';
+  document.getElementById('edit-prompt-id').value = '';
+  document.getElementById('pm-title').value = '';
+  document.getElementById('pm-content').value = '';
+  document.getElementById('pm-category').value = 'Общее';
+  document.getElementById('pm-public').checked = false;
+  document.getElementById('pm-error').classList.add('hidden');
+  document.getElementById('add-modal').classList.remove('hidden');
+}
+function openEditModal(p) {
+  document.getElementById('add-modal-title').textContent = 'Редактировать промпт';
+  document.getElementById('edit-prompt-id').value = p.id;
+  document.getElementById('pm-title').value = p.title;
+  document.getElementById('pm-content').value = p.content;
+  document.getElementById('pm-category').value = p.category || 'Общее';
+  document.getElementById('pm-public').checked = p.is_public;
+  document.getElementById('pm-error').classList.add('hidden');
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.add('hidden'));
+  document.getElementById('add-modal').classList.remove('hidden');
+}
+function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+
+async function submitPrompt() {
+  const session = await getSession();
+  if (!session) { closeAddModal(); showAuthModal(); return; }
+  const title = document.getElementById('pm-title').value.trim();
+  const content = document.getElementById('pm-content').value.trim();
+  if (!title || !content) {
+    const err = document.getElementById('pm-error');
+    err.textContent = 'Заполните название и текст промпта';
+    err.classList.remove('hidden');
+    return;
+  }
+  const editId = document.getElementById('edit-prompt-id').value;
+  const body = {
+    title,
+    content,
+    category: document.getElementById('pm-category').value,
+    is_public: document.getElementById('pm-public').checked
+  };
+  const headers = await apiHeaders();
+  try {
+    if (editId) {
+      await fetch(`/api/prompts/${editId}`, { method: 'PATCH', headers, body: JSON.stringify(body) });
+      toast('Промпт обновлён');
+    } else {
+      await fetch('/api/prompts', { method: 'POST', headers, body: JSON.stringify(body) });
+      toast('Промпт добавлен');
+    }
+    closeAddModal();
+    currentView === 'public' ? loadLibrary() : loadMine();
+  } catch(e) {
+    const err = document.getElementById('pm-error');
+    err.textContent = e.message;
+    err.classList.remove('hidden');
+  }
+}
+
+async function deletePrompt(id) {
+  if (!confirm('Удалить этот промпт?')) return;
+  const headers = await apiHeaders();
+  await fetch(`/api/prompts/${id}`, { method: 'DELETE', headers });
+  document.getElementById(`card-${id}`)?.remove();
+  toast('Промпт удалён');
+}
+
+// Auth modal
+function showAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
+function hideAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+function switchTab(mode) {
+  authMode = mode;
+  document.getElementById('auth-title').textContent = mode === 'login' ? 'Войти в аккаунт' : 'Создать аккаунт';
+  document.getElementById('auth-submit').textContent = mode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  document.getElementById('tab-login').style.color = mode === 'login' ? 'var(--text)' : 'var(--text-muted)';
+  document.getElementById('tab-login').style.borderBottomColor = mode === 'login' ? 'var(--text)' : 'transparent';
+  document.getElementById('tab-signup').style.color = mode === 'signup' ? 'var(--text)' : 'var(--text-muted)';
+  document.getElementById('tab-signup').style.borderBottomColor = mode === 'signup' ? 'var(--text)' : 'transparent';
+}
+async function submitAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  errEl.classList.add('hidden');
+  try {
+    if (authMode === 'login') await signIn(email, password);
+    else await signUp(email, password);
+    hideAuthModal();
+    toast('Успешно вошли');
+    await updateNavAuth();
+    loadMine();
+  } catch(e) { errEl.textContent = e.message; errEl.classList.remove('hidden'); }
+}
+
+document.getElementById('add-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeAddModal(); });
+document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) hideAuthModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAddModal(); hideAuthModal(); } });
+
+function esc(t) {
+  return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+updateNavAuth();
+loadLibrary();
+</script>
+</body>
+</html>
