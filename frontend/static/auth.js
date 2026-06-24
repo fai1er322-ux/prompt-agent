@@ -1,71 +1,111 @@
-// Supabase Auth helper (подключается через CDN в каждой странице)
-const SUPABASE_URL = window.__ENV__?.SUPABASE_URL || '';
-const SUPABASE_ANON_KEY = window.__ENV__?.SUPABASE_ANON_KEY || '';
+// Весь auth через наш backend API. Никаких внешних ключей во фронте.
 
-let _supabase = null;
-function getSupabase() {
-  if (!_supabase && window.supabase) {
-    _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  }
-  return _supabase;
+function getToken() {
+  return localStorage.getItem('token');
 }
 
-async function getSession() {
-  const sb = getSupabase();
-  if (!sb) return null;
-  const { data } = await sb.auth.getSession();
-  return data.session;
+function saveToken(token) {
+  localStorage.setItem('token', token);
 }
 
-async function getToken() {
-  const s = await getSession();
-  return s?.access_token || null;
+function clearToken() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
 }
 
-async function apiHeaders() {
-  const token = await getToken();
-  return token ? { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-               : { 'Content-Type': 'application/json' };
+function saveUser(user) {
+  localStorage.setItem('user', JSON.stringify(user));
+}
+
+function getUser() {
+  try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
+}
+
+function apiHeaders(extra = {}) {
+  const token = getToken();
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...extra
+  };
 }
 
 async function signIn(email, password) {
-  const sb = getSupabase();
-  const { data, error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) throw error;
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.detail || 'Ошибка входа');
+  }
+  const data = await res.json();
+  saveToken(data.token);
+  saveUser(data.user);
   return data;
 }
 
 async function signUp(email, password) {
-  const sb = getSupabase();
-  const { data, error } = await sb.auth.signUp({ email, password });
-  if (error) throw error;
+  const res = await fetch('/api/auth/signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.detail || 'Ошибка регистрации');
+  }
+  const data = await res.json();
+  if (data.token) {
+    saveToken(data.token);
+    saveUser(data.user);
+  }
   return data;
 }
 
 async function signOut() {
-  const sb = getSupabase();
-  await sb.auth.signOut();
+  const token = getToken();
+  if (token) {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: apiHeaders()
+    }).catch(() => {});
+  }
+  clearToken();
   window.location.href = '/';
 }
 
-// Обновить UI навигации в зависимости от сессии
+async function checkAuth() {
+  const token = getToken();
+  if (!token) return null;
+  const res = await fetch('/api/auth/me', { headers: apiHeaders() });
+  if (!res.ok) { clearToken(); return null; }
+  const data = await res.json();
+  if (data.user) saveUser(data.user);
+  return data.user;
+}
+
 async function updateNavAuth() {
-  const session = await getSession();
+  const user = getUser();
   const loginBtn = document.getElementById('nav-login');
   const logoutBtn = document.getElementById('nav-logout');
-  const userEmail = document.getElementById('nav-user-email');
+  const emailEl = document.getElementById('nav-user-email');
 
-  if (session) {
+  if (user) {
     loginBtn?.classList.add('hidden');
     logoutBtn?.classList.remove('hidden');
-    if (userEmail) userEmail.textContent = session.user.email.split('@')[0];
+    if (emailEl) {
+      emailEl.textContent = user.email?.split('@')[0] || '';
+      emailEl.classList.remove('hidden');
+    }
   } else {
     loginBtn?.classList.remove('hidden');
     logoutBtn?.classList.add('hidden');
+    emailEl?.classList.add('hidden');
   }
 }
 
-// Toast уведомления
 function toast(msg, type = 'success') {
   let container = document.querySelector('.toast-container');
   if (!container) {

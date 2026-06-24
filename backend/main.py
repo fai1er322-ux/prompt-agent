@@ -11,7 +11,7 @@ load_dotenv()
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from routers import chat, prompts, refine
+from routers import chat, prompts, refine, auth as auth_router
 
 app = FastAPI(title="Агент по промптам", version="2.0.0")
 
@@ -22,6 +22,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router.router)
 app.include_router(chat.router)
 app.include_router(prompts.router)
 app.include_router(refine.router)
